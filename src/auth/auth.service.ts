@@ -17,18 +17,26 @@ export class AuthService {
   constructor(private jwtService: JwtService) {} // userService: any removed
 
   // SIGNUP
-  async signup(email: string, password: string) {
-    const existingUser = users.find((user) => user.email === email);
-    if (existingUser) {
-      throw new ConflictException('Email already exists');
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser: User = { id: userIdCounter++, email, password: hashedPassword };
-    users.push(newUser);
-
-    return { message: 'User created successfully', userId: newUser.id, email: newUser.email };
+ async signup(email: string, password: string): Promise<any> {
+  const existingUser = users.find((user) => user.email === email);
+  if (existingUser) {
+    throw new ConflictException('Email already exists');
   }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const newUser: User = { id: userIdCounter++, email, password: hashedPassword };
+  users.push(newUser);
+
+  const payload = { sub: newUser.id, email: newUser.email };
+  const accessToken = await this.jwtService.signAsync(payload);
+
+  return {
+    message: 'User created successfully',
+    userId: newUser.id,
+    email: newUser.email,
+    access_token: accessToken,
+  };
+}
 
   // SIGNIN
   async signin(email: string, password: string, res: Response): Promise<any> {
